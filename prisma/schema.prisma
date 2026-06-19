@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum OrderStatus {
+  MENUNGGU_PEMBAYARAN
+  MENUNGGU_KONFIRMASI
+  DIKONFIRMASI
+  DIKEMAS
+  DIKIRIM
+  SAMPAI
+  SELESAI
+  DIBATALKAN
+}
+
+enum Category {
+  MEN
+  WOMEN
+  UNISEX
+}
+
+model User {
+  id                 String   @id @default(uuid())
+  email              String   @unique
+  password           String
+  name               String
+  phoneNumber        String?
+  address            String?  @db.Text
+  savedPaymentMethod String?
+  role               Role     @default(USER)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  orders             Order[]
+}
+
+model Product {
+  id          String      @id @default(uuid())
+  name        String
+  description String      @db.Text
+  price       Float
+  stock       Int
+  image       String
+  category    Category
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  orderItems  OrderItem[]
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  userId          String
+  user            User        @relation(fields: [userId], references: [id])
+  total           Float
+  status          OrderStatus @default(MENUNGGU_PEMBAYARAN)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  items           OrderItem[]
+  paymentProof    String?
+  shippingAddress String?     @db.Text
+  shippingMethod  String?
+}
+
+model OrderItem {
+  id        String  @id @default(uuid())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id])
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+}
